@@ -36,7 +36,7 @@ import com.ghostai.assistant.actions.describe
 import com.ghostai.assistant.data.ChatMessage
 
 @Composable
-fun HomeScreen(vm: GhostViewModel, onHistory: () -> Unit, onSettings: () -> Unit) {
+fun HomeScreen(vm: GhostViewModel, onHistory: () -> Unit, onSettings: () -> Unit, startListening: Boolean = false) {
     val ctx = LocalContext.current
     val ui by vm.ui.collectAsState()
     val msgs by vm.messages.collectAsState()
@@ -46,6 +46,15 @@ fun HomeScreen(vm: GhostViewModel, onHistory: () -> Unit, onSettings: () -> Unit
 
     val micLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) vm.toggleListening() else vm.setError("Mic permission ke bina voice nahi chalegi. Text se chat kar sakte hain.")
+    }
+    LaunchedEffect(startListening) {
+        if (startListening) {
+            if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                vm.toggleListening()
+            } else {
+                micLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            }
+        }
     }
     val onMic = {
         if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) vm.toggleListening()

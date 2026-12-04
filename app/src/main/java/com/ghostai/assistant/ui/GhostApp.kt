@@ -7,7 +7,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 
 @Composable
-fun GhostApp(vm: GhostViewModel = viewModel()) {
+fun GhostApp(
+    startListening: Boolean = false,
+    vm: GhostViewModel = viewModel()
+) {
     val nav = rememberNavController()
     NavHost(nav, startDestination = if (vm.store.onboarded) "home" else "onboarding") {
         composable("onboarding") {
@@ -17,7 +20,9 @@ fun GhostApp(vm: GhostViewModel = viewModel()) {
                 nav.navigate("settings")
             }
         }
-        composable("home") { HomeScreen(vm, { nav.navigate("history") }, { nav.navigate("settings") }) }
+        composable("home") {
+            HomeScreen(vm, { nav.navigate("history") }, { nav.navigate("settings") }, startListening)
+        }
         composable("history") { HistoryScreen(vm) { nav.popBackStack() } }
         composable("settings") { SettingsScreen(vm) { nav.popBackStack() } }
     }
