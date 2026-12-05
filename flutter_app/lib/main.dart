@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'ghost_coordinator.dart';
+import 'ghost_core.dart';
 
 void main() {
   runApp(const GhostAIApp());
@@ -38,6 +40,51 @@ class _GhostHomePageState extends State<GhostHomePage> {
   String mode = 'Friend';
   String language = 'Gujarati';
   String voice = 'Natural Gujarati';
+  bool sending = false;
+  final List<String> chatHistory = [];
+
+  late final GhostCoordinator ghostCoordinator = GhostCoordinator(
+    chatGPT: GhostCloudEngine(engine: 'chatgpt'),
+    gemini: GhostCloudEngine(engine: 'gemini'),
+  );
+
+  Future<void> sendGhostMessage() async {
+    final message = messageController.text.trim();
+    if (message.isEmpty || sending) return;
+
+    final selectedEngine = engine == 'ChatGPT'
+        ? GhostEngine.chatGPT
+        : engine == 'Gemini'
+            ? GhostEngine.gemini
+            : GhostEngine.auto;
+
+    setState(() {
+      sending = true;
+      chatHistory.add('You: $message');
+      messageController.clear();
+    });
+
+    try {
+      final answer = await ghostCoordinator.sendMessage(
+        message: message,
+        language: language,
+        mode: mode == 'Assistant'
+            ? GhostMode.assistant
+            : GhostMode.friend,
+        selectedEngine: selectedEngine,
+      );
+
+      if (!mounted) return;
+      setState(() => chatHistory.add('Ghost: $answer'));
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        chatHistory.add('Ghost: Connection error — $error');
+      });
+    } finally {
+      if (mounted) setState(() => sending = false);
+    }
+  }
 
   final TextEditingController messageController =
       TextEditingController();
@@ -159,7 +206,7 @@ class _GhostHomePageState extends State<GhostHomePage> {
               selector(
                 'AI engine',
                 engine,
-                ['Auto', 'ChatGPT Realtime', 'Gemini Live'],
+                ['Auto', 'ChatGPT', 'Gemini'],
                 (value) => setState(() => engine = value),
               ),
 
@@ -217,9 +264,7 @@ class _GhostHomePageState extends State<GhostHomePage> {
                     borderRadius: BorderRadius.circular(16),
                   ),
                   suffixIcon: IconButton(
-                    onPressed: () => showInfo(
-                      'Chat connection is not configured yet.',
-                    ),
+                    onPressed: sending ? null : sendGhostMessage,
                     icon: const Icon(
                       Icons.send,
                       color: Color(0xFF00E5FF),
@@ -228,6 +273,29 @@ class _GhostHomePageState extends State<GhostHomePage> {
                 ),
               ),
 
+              if (chatHistory.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                ...chatHistory.map(
+                  (entry) => Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF10243A),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      entry,
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                  ),
+                ),
+              ],
+              if (sending)
+                const Padding(
+                  padding: EdgeInsets.all(8),
+                  child: CircularProgressIndicator(),
+                ),
               const SizedBox(height: 18),
               SizedBox(
                 width: double.infinity,
@@ -241,9 +309,9 @@ class _GhostHomePageState extends State<GhostHomePage> {
 
               const SizedBox(height: 18),
               const Text(
-                'Current build: Interface only. AI, voice, '
-                'phone control and 3D hologram integrations '
-                'will be added and tested in separate steps.',
+                'Current build: Text chat integration implemented. '
+                'Cloud authentication is pending. Voice, '
+                'phone control and 3D hologram are future steps.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Colors.white54,
