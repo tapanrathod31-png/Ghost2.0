@@ -34,9 +34,19 @@ class GhostHomePage extends StatefulWidget {
 }
 
 class _GhostHomePageState extends State<GhostHomePage> {
+  String engine = 'Auto';
+  String mode = 'Friend';
   String language = 'Gujarati';
   String voice = 'Natural Gujarati';
-  bool hologramActive = false;
+
+  final TextEditingController messageController =
+      TextEditingController();
+
+  @override
+  void dispose() {
+    messageController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -54,14 +64,14 @@ class _GhostHomePageState extends State<GhostHomePage> {
         centerTitle: true,
         actions: [
           IconButton(
-            onPressed: () {},
+            onPressed: () => showInfo('Ghost AI Settings'),
             icon: const Icon(Icons.settings),
           ),
         ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(18),
           child: Column(
             children: [
               const SizedBox(height: 12),
@@ -73,52 +83,40 @@ class _GhostHomePageState extends State<GhostHomePage> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              const SizedBox(height: 25),
+              const SizedBox(height: 22),
 
-              GestureDetector(
-                onTap: () {
-                  setState(() {
-                    hologramActive = !hologramActive;
-                  });
-                },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 500),
-                  width: 230,
-                  height: 270,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: const Color(0xFF00E5FF),
-                      width: 2,
-                    ),
-                    gradient: const RadialGradient(
-                      colors: [
-                        Color(0x5533EFFF),
-                        Color(0x2200AACC),
-                        Color(0x00050B18),
-                      ],
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF00E5FF).withValues(
-                          alpha: hologramActive ? 0.65 : 0.25,
-                        ),
-                        blurRadius: hologramActive ? 65 : 35,
-                        spreadRadius: hologramActive ? 12 : 4,
-                      ),
+              Container(
+                width: 210,
+                height: 230,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const RadialGradient(
+                    colors: [
+                      Color(0x6633EFFF),
+                      Color(0x2200AACC),
+                      Color(0x00050B18),
                     ],
                   ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.face,
-                      size: 145,
-                      color: Color(0xFF72F5FF),
-                    ),
+                  border: Border.all(
+                    color: const Color(0xFF00E5FF),
+                    width: 2,
                   ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x5500E5FF),
+                      blurRadius: 45,
+                      spreadRadius: 5,
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.face,
+                  size: 125,
+                  color: Color(0xFF72F5FF),
                 ),
               ),
 
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               const Text(
                 'Soft & Gentle • Avatar 10',
                 style: TextStyle(
@@ -127,81 +125,132 @@ class _GhostHomePageState extends State<GhostHomePage> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               const Text(
-                'Hello, I am Ghost AI',
-                style: TextStyle(fontSize: 20),
+                'Your Friend. Your Personal Assistant.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white70),
               ),
-              const SizedBox(height: 8),
-              const Text(
-                'Your intelligent holographic assistant',
-                style: TextStyle(color: Colors.white60),
+
+              const SizedBox(height: 28),
+              sectionTitle('CHOOSE YOUR MODE'),
+
+              Row(
+                children: [
+                  Expanded(
+                    child: modeButton(
+                      'Friend',
+                      Icons.favorite_outline,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: modeButton(
+                      'Assistant',
+                      Icons.assistant,
+                    ),
+                  ),
+                ],
               ),
 
               const SizedBox(height: 25),
-              _selector(
-                'Conversation language',
+              sectionTitle('AI BRAIN'),
+
+              selector(
+                'AI engine',
+                engine,
+                ['Auto', 'ChatGPT Realtime', 'Gemini Live'],
+                (value) => setState(() => engine = value),
+              ),
+
+              const SizedBox(height: 22),
+              sectionTitle('VOICE SETTINGS'),
+
+              selector(
+                'Language',
                 language,
                 ['Gujarati', 'Hindi', 'English'],
                 (value) => setState(() => language = value),
               ),
-              const SizedBox(height: 16),
-              _selector(
-                'Gujarati female voice preference',
+
+              const SizedBox(height: 14),
+              selector(
+                'Female voice',
                 voice,
                 ['Natural Gujarati', 'Cute & Soft Gujarati'],
                 (value) => setState(() => voice = value),
               ),
 
               const SizedBox(height: 25),
-              Container(
-                padding: const EdgeInsets.all(15),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF10243A),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFF00AFCB)),
-                ),
-                child: const Column(
-                  children: [
-                    Text(
-                      'VOICE STATUS',
-                      style: TextStyle(
-                        color: Color(0xFF00E5FF),
-                        fontWeight: FontWeight.bold,
-                      ),
+              sectionTitle('GHOST STATUS'),
+
+              statusCard(
+                Icons.cloud_outlined,
+                'AI CONNECTION',
+                'ChatGPT and Gemini setup pending',
+              ),
+
+              const SizedBox(height: 12),
+              statusCard(
+                Icons.mic_none,
+                'VOICE SYSTEM',
+                'Microphone integration pending',
+              ),
+
+              const SizedBox(height: 12),
+              statusCard(
+                Icons.shield_outlined,
+                'GUARDIAN SETTINGS',
+                'Available in a future update',
+              ),
+
+              const SizedBox(height: 25),
+              sectionTitle('TALK TO GHOST'),
+
+              TextField(
+                controller: messageController,
+                decoration: InputDecoration(
+                  hintText: 'Type a message to Ghost...',
+                  filled: true,
+                  fillColor: const Color(0xFF10243A),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  suffixIcon: IconButton(
+                    onPressed: () => showInfo(
+                      'Chat connection is not configured yet.',
                     ),
-                    SizedBox(height: 10),
-                    Text('READY • Gemini connection pending'),
-                    SizedBox(height: 6),
-                    Text(
-                      'Listening / Thinking / Speaking',
-                      style: TextStyle(color: Colors.white54),
+                    icon: const Icon(
+                      Icons.send,
+                      color: Color(0xFF00E5FF),
                     ),
-                  ],
+                  ),
                 ),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
               SizedBox(
                 width: double.infinity,
-                height: 55,
+                height: 54,
                 child: FilledButton.icon(
                   onPressed: null,
                   icon: const Icon(Icons.mic),
-                  label: const Text('GEMINI LIVE – NOT CONNECTED'),
+                  label: const Text('VOICE CONNECTION PENDING'),
                 ),
               ),
-              const SizedBox(height: 15),
+
+              const SizedBox(height: 18),
               const Text(
-                'Interface preview only. Microphone, Gemini Live, '
-                'real 3D animation and background voice are not '
-                'connected yet.',
+                'Current build: Interface only. AI, voice, '
+                'phone control and 3D hologram integrations '
+                'will be added and tested in separate steps.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Colors.white54,
                   fontSize: 12,
                 ),
               ),
+              const SizedBox(height: 20),
             ],
           ),
         ),
@@ -209,7 +258,53 @@ class _GhostHomePageState extends State<GhostHomePage> {
     );
   }
 
-  Widget _selector(
+  Widget sectionTitle(String title) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Text(
+          title,
+          style: const TextStyle(
+            color: Color(0xFF00E5FF),
+            fontWeight: FontWeight.bold,
+            letterSpacing: 1.4,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget modeButton(String name, IconData icon) {
+    final selected = mode == name;
+
+    return FilledButton.tonal(
+      onPressed: () => setState(() => mode = name),
+      style: FilledButton.styleFrom(
+        backgroundColor: selected
+            ? const Color(0xFF07566B)
+            : const Color(0xFF10243A),
+        padding: const EdgeInsets.symmetric(vertical: 17),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(
+            color: selected
+                ? const Color(0xFF00E5FF)
+                : Colors.white24,
+          ),
+        ),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, color: const Color(0xFF00E5FF)),
+          const SizedBox(height: 5),
+          Text(name),
+        ],
+      ),
+    );
+  }
+
+  Widget selector(
     String title,
     String selected,
     List<String> options,
@@ -230,10 +325,10 @@ class _GhostHomePageState extends State<GhostHomePage> {
               borderRadius: BorderRadius.circular(14),
             ),
           ),
-          items: options.map((option) {
+          items: options.map((item) {
             return DropdownMenuItem<String>(
-              value: option,
-              child: Text(option),
+              value: item,
+              child: Text(item),
             );
           }).toList(),
           onChanged: (value) {
@@ -241,6 +336,53 @@ class _GhostHomePageState extends State<GhostHomePage> {
           },
         ),
       ],
+    );
+  }
+
+  Widget statusCard(
+    IconData icon,
+    String title,
+    String description,
+  ) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: const Color(0xFF10243A),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: const Color(0xFF087D96)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: const Color(0xFF00E5FF), size: 27),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: Color(0xFF00E5FF),
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  description,
+                  style: const TextStyle(color: Colors.white70),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void showInfo(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
     );
   }
 }
