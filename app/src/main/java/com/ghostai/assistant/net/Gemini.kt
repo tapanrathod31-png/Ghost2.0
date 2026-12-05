@@ -9,6 +9,8 @@ import retrofit2.http.Body
 import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Path
+import retrofit2.http.GET
+import retrofit2.http.Query
 import java.util.concurrent.TimeUnit
 
 data class Part(val text: String)
@@ -17,7 +19,23 @@ data class GenRequest(val systemInstruction: Content?, val contents: List<Conten
 data class Candidate(val content: Content?)
 data class GenResponse(val candidates: List<Candidate>?)
 
+data class GeminiModel(
+    val name: String?,
+    val supportedGenerationMethods: List<String>?
+)
+
+data class ModelListResponse(
+    val models: List<GeminiModel>?
+)
+
 interface GeminiApi {
+
+    @GET("v1beta/models")
+    suspend fun listModels(
+        @Header("x-goog-api-key") key: String,
+        @Query("pageSize") pageSize: Int = 100
+    ): ModelListResponse
+
     @POST("v1beta/models/{model}:generateContent")
     suspend fun generate(
         @Header("x-goog-api-key") key: String,
@@ -48,19 +66,60 @@ You are Ghost, a warm, witty, female AI companion and voice assistant on the use
 """
 
 class GeminiRepository(private val store: SecureStore) {
+
     private val api: GeminiApi = Retrofit.Builder()
         .baseUrl("https://generativelanguage.googleapis.com/")
-        .client(OkHttpClient.Builder().readTimeout(60, TimeUnit.SECONDS).build())
+        .client(
+            OkHttpClient.Builder()
+                .readTimeout(60, TimeUnit.SECONDS)
+                .build()
+        )
         .addConverterFactory(GsonConverterFactory.create())
-        .build().create(GeminiApi::class.java)
+        .build()
+        .create(GeminiApi::class.java)
+
+    suspend fun availableModels(): List<String> {
+        val key = store.apiKey
+        if (key.isBlank()) throw MissingKey()
+
+        return api.listModels(key)
+            .models.orEmpty()
+            .filter {
+                it.supportedGenerationMethods.orEmpty()
+                    .contains("generateContent")
+            }
+            .mapNotNull { it.name }
+            .map { it.removePrefix("models/") }
+            .distinct()
+            .sorted()
+    }
 
     suspend fun reply(history: List<ChatMessage>): String {
         val key = store.apiKey
         if (key.isBlank()) throw MissingKey()
-        val contents = history.dropWhile { it.role == "model" }.map { Content(it.role, listOf(Part(it.text))) }
-        val res = api.generate(key, store.model, GenRequest(Content(null, listOf(Part(SYSTEM))), contents))
-        val text = res.candidates?.firstOrNull()?.content?.parts?.joinToString("") { it.text }?.trim()
+
+        val contents = history
+            .dropWhile { it.role == "model" }
+            .map { Content(it.role, listOf(Part(it.text))) }
+
+        val res = api.generate(
+            key,
+            store.model,
+            GenRequest(
+                Content(null, listOf(Part(SYSTEM))),
+                contents
+            )
+        )
+
+        val text = res.candidates
+            ?.firstOrNull()
+            ?.content
+            ?.parts
+            ?.joinToString("") { it.text }
+            ?.trim()
+
         if (text.isNullOrBlank()) throw EmptyReply()
+
         return text
     }
 }
