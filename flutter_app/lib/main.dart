@@ -221,7 +221,7 @@ class _GhostHomePageState extends State<GhostHomePage> {
         Text(title, style: const TextStyle(color: Colors.white70)),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
-          value: selected,
+          initialValue: selected,
           dropdownColor: const Color(0xFF10243A),
           decoration: InputDecoration(
             filled: true,
