@@ -16,7 +16,7 @@ class SecureStore(context: Context) {
         get() = prefs.getString("api_key", "") ?: ""
         set(v) = prefs.edit().putString("api_key", v.trim()).apply()
     var model: String
-        get() = prefs.getString("model", "gemini-2.5-flash") ?: "gemini-2.5-flash"
+        get() = prefs.getString("model", "gemini-flash-latest") ?: "gemini-flash-latest"
         set(v) = prefs.edit().putString("model", v.trim()).apply()
     var language: String
         get() = prefs.getString("lang", "hi-IN") ?: "hi-IN"

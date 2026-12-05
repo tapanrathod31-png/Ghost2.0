@@ -111,7 +111,7 @@ fun SettingsScreen(vm: GhostViewModel, onBack: () -> Unit) {
             SwitchRow("Jawab bolkar sunayein", speak) { speak = it; saved = false }
             SwitchRow("Continuous conversation", cont) { cont = it; saved = false }
             Button({
-                s.apiKey = key; s.model = model.ifBlank { "gemini-2.5-flash" }; s.language = lang
+                s.apiKey = key; s.model = model.ifBlank { "gemini-flash-latest" }; s.language = lang
                 s.speakReplies = speak; s.continuous = cont; saved = true
             }, Modifier.fillMaxWidth()) { Text(if (saved) "Saved" else "Save") }
             Text("Privacy", color = Purple)
