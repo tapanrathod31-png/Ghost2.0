@@ -93,7 +93,7 @@ class GhostViewModel(app: Application) : AndroidViewModel(app) {
         is MissingKey -> "Settings mein apni Gemini API key daalein."
         is EmptyReply -> "Gemini ne khaali jawab diya. Dobara try karein."
         is HttpException -> when (e.code()) {
-            400, 403 -> "API key ya model sahi nahi hai (Settings check karein)."
+            400, 403 -> "Gemini HTTP ${e.code()}: ${e.response()?.errorBody()?.string()?.take(500) ?: "No error details"}"
             404 -> "Model naam galat hai (Settings check karein)."
             429 -> "Quota khatam ya bahut zyada requests. Thodi der baad try karein."
             else -> "Gemini error ${e.code()}."
