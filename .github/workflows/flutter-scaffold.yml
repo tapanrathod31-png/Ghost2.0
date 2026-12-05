@@ -1,0 +1,34 @@
+name: Create Flutter Project
+
+on:
+  workflow_dispatch:
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Create Flutter project
+        run: |
+          flutter create \
+            --org com.ghostai \
+            --project-name ghost_ai \
+            flutter_app
+
+      - name: Package Flutter project
+        run: zip -r flutter-project.zip flutter_app
+
+      - name: Upload Flutter project
+        uses: actions/upload-artifact@v4
+        with:
+          name: GhostAI-Flutter-Project
+          path: flutter-project.zip
+          retention-days: 7
