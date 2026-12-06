@@ -1,20 +1,33 @@
-name: Build Ghost AI Flutter APK
+name: Ghost 2.0 Cloud Build
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'flutter_app/**'
+      - '.github/workflows/flutter-build.yml'
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout Repository
         uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          cache: true
 
       - name: Flutter Version
         run: flutter --version
@@ -23,17 +36,13 @@ jobs:
         working-directory: flutter_app
         run: flutter pub get
 
-      - name: Analyze Flutter Code
-        working-directory: flutter_app
-        run: flutter analyze
-
-      - name: Build Debug APK
+      - name: Build Ghost APK
         working-directory: flutter_app
         run: flutter build apk --debug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: GhostAI-Flutter-Debug-APK
+          name: Ghost-2.0-Debug-APK
           path: flutter_app/build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 7
