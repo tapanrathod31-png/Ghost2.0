@@ -43,7 +43,7 @@ dependencies {
 // Ghost offline speech model using the Vosk Apache-2.0 model.
 // Downloaded at build time and checked with its pinned SHA-256.
 val voskModel = "vosk-model-small-en-in-0.4"
-val voskSha256 = "2063dcac4d5cb783a579c54d98339344a688e4ec6e1b4a4b059fd1235454cc7"
+val voskSha256 = "20663dcac4d5cb783a579c54d98339344a688e4ec6e1b4a4b059fd1235454cc7"
 val voskAssets = layout.buildDirectory.dir("generated/vosk-assets")
 
 val fetchVoskModel by tasks.registering {
