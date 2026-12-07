@@ -30,4 +30,8 @@ class SecureStore(context: Context) {
     var continuous: Boolean
         get() = prefs.getBoolean("continuous", false)
         set(v) = prefs.edit().putBoolean("continuous", v).apply()
+
+    var wakeWordEnabled: Boolean
+        get() = prefs.getBoolean("wake_word_enabled", false)
+        set(v) = prefs.edit().putBoolean("wake_word_enabled", v).apply()
 }

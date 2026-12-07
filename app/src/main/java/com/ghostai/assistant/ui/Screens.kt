@@ -1,6 +1,7 @@
 package com.ghostai.assistant.ui
 
 import android.Manifest
+import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -15,6 +16,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -87,6 +89,14 @@ fun SettingsScreen(vm: GhostViewModel, onBack: () -> Unit) {
     var lang by remember { mutableStateOf(s.language) }
     var speak by remember { mutableStateOf(s.speakReplies) }
     var cont by remember { mutableStateOf(s.continuous) }
+    var wake by remember { mutableStateOf(s.wakeWordEnabled) }
+    val context = LocalContext.current
+    val wakePermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        wake = granted
+        vm.setWakeWordEnabled(granted)
+    }
     var saved by remember { mutableStateOf(false) }
     Scaffold(
         containerColor = Bg,
@@ -110,6 +120,25 @@ fun SettingsScreen(vm: GhostViewModel, onBack: () -> Unit) {
             }
             SwitchRow("Jawab bolkar sunayein", speak) { speak = it; saved = false }
             SwitchRow("Continuous conversation", cont) { cont = it; saved = false }
+            SwitchRow("Hey Ghost wake word", wake) { enabled ->
+                if (!enabled) {
+                    wake = false
+                    vm.setWakeWordEnabled(false)
+                } else if (
+                    context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
+                    PackageManager.PERMISSION_GRANTED
+                ) {
+                    wake = true
+                    vm.setWakeWordEnabled(true)
+                } else {
+                    wakePermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                }
+            }
+            Text(
+                "Wake Word app khuli rehne par sunega. Background listening abhi enabled nahi hai.",
+                fontSize = 12.sp,
+                color = Color.White.copy(0.75f)
+            )
             Button({
                 s.apiKey = key; s.model = model.ifBlank { "gemini-flash-latest" }; s.language = lang
                 s.speakReplies = speak; s.continuous = cont; saved = true

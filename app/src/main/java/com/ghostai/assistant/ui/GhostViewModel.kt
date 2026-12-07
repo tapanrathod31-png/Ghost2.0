@@ -26,6 +26,7 @@ class GhostViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = GeminiRepository(store)
     private val speech = SpeechController(app)
     private val tts = TtsController(app)
+    private val wakeListener = WakeListener(app)
     private val runner = ActionRunner(app)
 
     val messages = dao.all().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -35,11 +36,37 @@ class GhostViewModel(app: Application) : AndroidViewModel(app) {
     fun setError(e: String?) = _ui.update { it.copy(error = e) }
 
     fun toggleListening() {
-        if (_ui.value.phase == Phase.LISTENING) { speech.stop(); _ui.update { it.copy(phase = Phase.IDLE) }; return }
-        tts.stop(); listen()
+        wakeListener.stop()
+        if (_ui.value.phase == Phase.LISTENING) {
+            speech.stop()
+            _ui.update { it.copy(phase = Phase.IDLE) }
+            return
+        }
+        tts.stop()
+        listen()
+    }
+
+    fun setWakeWordEnabled(enabled: Boolean) {
+        store.wakeWordEnabled = enabled
+        if (!enabled) {
+            wakeListener.stop()
+        } else if (_ui.value.phase == Phase.IDLE && !startWakeListener()) {
+            store.wakeWordEnabled = false
+        }
+    }
+
+    private fun startWakeListener(): Boolean {
+        val started = wakeListener.start {
+            if (_ui.value.phase == Phase.IDLE) listen()
+        }
+        if (!started) {
+            setError("Microphone permission nahi mili. Settings mein permission allow karein.")
+        }
+        return started
     }
 
     private fun listen() {
+        wakeListener.stop()
         _ui.update { it.copy(phase = Phase.LISTENING, partial = "", error = null) }
         speech.start(
             store.language,
@@ -75,7 +102,10 @@ class GhostViewModel(app: Application) : AndroidViewModel(app) {
     private fun afterReply(shown: String) {
         val finish = {
             _ui.update { it.copy(phase = Phase.IDLE) }
-            if (store.continuous && _ui.value.pending == null) listen()
+            if (_ui.value.pending == null) {
+                if (store.wakeWordEnabled) startWakeListener()
+                else if (store.continuous) listen()
+            }
         }
         if (store.speakReplies) { _ui.update { it.copy(phase = Phase.SPEAKING) }; tts.speak(shown, finish) } else finish()
     }
@@ -102,5 +132,9 @@ class GhostViewModel(app: Application) : AndroidViewModel(app) {
         else -> "Kuch gadbad ho gayi: ${e.message}"
     }
 
-    override fun onCleared() { speech.stop(); tts.shutdown() }
+    override fun onCleared() {
+        wakeListener.stop()
+        speech.stop()
+        tts.shutdown()
+    }
 }
