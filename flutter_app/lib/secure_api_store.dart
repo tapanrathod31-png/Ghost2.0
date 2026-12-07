@@ -29,20 +29,18 @@ class SecureApiStore {
   }
 
   Future<bool> importApiKeyFromTxt() async {
-    final result = await FilePicker.platform.pickFiles(
+    final file = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: ['txt'],
-      withData: true,
     );
 
-    if (result == null || result.files.isEmpty) {
+    if (file == null) {
       return false;
     }
 
-    final file = result.files.first;
-    final bytes = file.bytes;
+    final bytes = await file.readAsBytes();
 
-    if (bytes == null || bytes.isEmpty || bytes.length > 16384) {
+    if (bytes.isEmpty || bytes.length > 16384) {
       throw const FormatException('Invalid or oversized key file.');
     }
 

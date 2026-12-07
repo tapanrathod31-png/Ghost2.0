@@ -590,3 +590,5 @@ class _GhostHomePageState extends State<GhostHomePage> {
       SnackBar(content: Text(message)),
     );
   }
+
+}
