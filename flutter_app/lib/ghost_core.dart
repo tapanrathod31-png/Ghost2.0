@@ -21,7 +21,7 @@ class GhostCloudEngine implements GhostAIEngine {
   });
 
   @override
-  String get name => engine == 'chatgpt' ? 'ChatGPT' : 'Gemini';
+  String get name => engine == 'ghost' ? 'Ghost' : engine == 'chatgpt' ? 'ChatGPT' : 'Gemini';
 
   @override
   bool get isConfigured =>
@@ -58,6 +58,7 @@ class GhostCloudEngine implements GhostAIEngine {
 
       request.write(jsonEncode({
         'message': message,
+        'systemPrompt': systemPrompt,
         'language': language.toLowerCase(),
         'mode': mode.name,
         'engine': engine,

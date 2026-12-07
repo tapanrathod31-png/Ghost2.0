@@ -1,9 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'ghost_coordinator.dart';
 import 'ghost_core.dart';
+import 'gemini_service.dart';
+import 'secure_api_store.dart';
+import 'ghost_house_screen.dart';
+import 'integration_gate.dart';
 
 void main() {
   runApp(const GhostAIApp());
+
 }
 
 class GhostAIApp extends StatelessWidget {
@@ -43,10 +48,113 @@ class _GhostHomePageState extends State<GhostHomePage> {
   bool sending = false;
   final List<String> chatHistory = [];
 
+  final SecureApiStore secureApiStore = SecureApiStore();
+
+  late final GeminiService geminiService =
+      GeminiService(secureStore: secureApiStore);
+
   late final GhostCoordinator ghostCoordinator = GhostCoordinator(
+    ghost: GhostCloudEngine(engine: 'ghost'),
     chatGPT: GhostCloudEngine(engine: 'chatgpt'),
-    gemini: GhostCloudEngine(engine: 'gemini'),
+    gemini: GeminiEngineAdapter(service: geminiService),
   );
+
+
+  Future<void> _openSettings() async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Gemini Settings'),
+        content: const Text(
+          'Import your Gemini API key from a TXT file. '
+          'The key will be stored securely on this device.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Close'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              Navigator.pop(dialogContext);
+              try {
+                final imported =
+                    await secureApiStore.importApiKeyFromTxt();
+                if (!mounted) return;
+                showInfo(
+                  imported
+                      ? 'Gemini API key saved securely.'
+                      : 'API key import cancelled.',
+                );
+              } catch (_) {
+                if (!mounted) return;
+                showInfo('API key import failed. Check the TXT file.');
+              }
+            },
+            child: const Text('Import API Key'),
+          ),
+        ],
+      ),
+    );
+  }
+
+
+  Future<bool> _requestAdvisorPermission(
+    String question,
+    String initialAnswer,
+  ) async {
+    if (!mounted) return false;
+
+    final approved = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Ghost needs a second opinion'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Ghost wants to share the following information '
+                'with its configured Gemini and ChatGPT advisors.',
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'Your question',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 5),
+              SelectableText(question),
+              const SizedBox(height: 14),
+              const Text(
+                'Ghost initial answer',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 5),
+              SelectableText(initialAnswer),
+              const SizedBox(height: 14),
+              const Text(
+                'Nothing will be shared unless you select Allow once.',
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Not now'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Allow once'),
+          ),
+        ],
+      ),
+    );
+
+    return approved == true;
+  }
 
   Future<void> sendGhostMessage() async {
     final message = messageController.text.trim();
@@ -72,6 +180,7 @@ class _GhostHomePageState extends State<GhostHomePage> {
             ? GhostMode.assistant
             : GhostMode.friend,
         selectedEngine: selectedEngine,
+        requestAdvisorPermission: _requestAdvisorPermission,
       );
 
       if (!mounted) return;
@@ -92,6 +201,7 @@ class _GhostHomePageState extends State<GhostHomePage> {
   @override
   void dispose() {
     messageController.dispose();
+    geminiService.dispose();
     super.dispose();
   }
 
@@ -111,7 +221,34 @@ class _GhostHomePageState extends State<GhostHomePage> {
         centerTitle: true,
         actions: [
           IconButton(
-            onPressed: () => showInfo('Ghost AI Settings'),
+            tooltip: 'Ghost Virtual Home',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const GhostHouseScreen(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.home_outlined),
+          ),
+          IconButton(
+            tooltip: 'Integration Gate',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => IntegrationGatePage(
+                    secureApiStore: secureApiStore,
+                    cloudConfigured:
+                        GhostCloudConfig.endpoint.isNotEmpty &&
+                        GhostCloudConfig.token.isNotEmpty,
+                  ),
+                ),
+              );
+            },
+            icon: const Icon(Icons.hub_outlined),
+          ),
+          IconButton(
+            onPressed: _openSettings,
             icon: const Icon(Icons.settings),
           ),
         ],
@@ -453,4 +590,3 @@ class _GhostHomePageState extends State<GhostHomePage> {
       SnackBar(content: Text(message)),
     );
   }
-}
