@@ -28,6 +28,9 @@ class GhostCloudEngine implements GhostAIEngine {
       endpoint.isNotEmpty && token.isNotEmpty;
 
   @override
+  Future<bool> get isAvailable async => isConfigured;
+
+  @override
   Future<String> sendMessage({
     required String message,
     required String systemPrompt,
