@@ -182,6 +182,9 @@ class GeminiEngineAdapter implements GhostAIEngine {
   bool get isConfigured => true;
 
   @override
+  Future<bool> get isAvailable => service.secureStore.hasApiKey();
+
+  @override
   Future<String> sendMessage({
     required String message,
     required String systemPrompt,
